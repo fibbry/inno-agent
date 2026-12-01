@@ -37,3 +37,47 @@ apps/inno-agent/docs/
 *.key
 .env.*
 !.env.example
+
+# Machine-specific maintenance, diagnostics and packaged application copies
+/local-lark/
+/dist-*/
+/backups/
+/downloads/
+/logs/
+/config.json
+/config.local.json
+/settings.json
+/auth.json
+credentials.json
+secrets.json
+tokens.json
+.credentials/
+.ssh/
+.aws/
+*.local.json
+*.local.yaml
+*.local.yml
+*.local.toml
+
+# Personal runtime, chat history, caches and local databases
+/.inno-agent/
+/config/
+/sessions/
+/chats/
+/memory/
+/workspaces/
+*.jsonl
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pem
+.cache/
+.vite/
+coverage/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+
+# Preserve reviewed templates and synthetic fixtures; ignore rules are not
+# a credential scanner and do not untrack files already committed upstream.
