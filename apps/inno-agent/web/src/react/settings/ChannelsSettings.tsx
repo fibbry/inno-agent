@@ -127,8 +127,9 @@ function FeishuChannel({ settings, state, onStateChange }: {
 		appSecret: string;
 		personalOnly: boolean;
 		allowedUsers: string;
+		domain: "https://open.feishu.cn" | "https://open.larksuite.com";
 	};
-	onStateChange: (patch: Partial<{ enabled: boolean; appId: string; appSecret: string; personalOnly: boolean; allowedUsers: string }>) => void;
+	onStateChange: (patch: Partial<{ enabled: boolean; appId: string; appSecret: string; personalOnly: boolean; allowedUsers: string; domain: "https://open.feishu.cn" | "https://open.larksuite.com" }>) => void;
 }) {
 	const { t } = useTranslation();
 
@@ -214,7 +215,7 @@ function FeishuChannel({ settings, state, onStateChange }: {
 				) : qrState === "scanning" ? (
 					<div className="text-xs text-[var(--inno-text-subtle)]">{t("settings.feishu.qrWaiting")}</div>
 				) : null}
-				{(!qrState || qrState === "confirmed" || qrState === "expired" || qrState === "denied") && (
+				{state.domain === "https://open.feishu.cn" && (!qrState || qrState === "confirmed" || qrState === "expired" || qrState === "denied") && (
 					<QrActionButton label={t("settings.feishu.qrRegister")} onClick={startQrRegister} />
 				)}
 				{qrError && (
@@ -234,6 +235,12 @@ function FeishuChannel({ settings, state, onStateChange }: {
 							<input className={inputCls} type="password" placeholder={t("settings.channels.feishu.appSecretHint") ?? ""} value={state.appSecret} onChange={(e) => onStateChange({ appSecret: e.target.value })} />
 						</div>
 					</div>
+					<label className={labelCls}>Feishu / Lark API domain</label>
+					<select className={inputCls} value={state.domain} onChange={(e) => onStateChange({ domain: e.target.value as typeof state.domain })}>
+						<option value="https://open.feishu.cn">Feishu (China)</option>
+						<option value="https://open.larksuite.com">Lark (International)</option>
+					</select>
+					{state.domain === "https://open.larksuite.com" && <p>Lark requires an allowed user ID; an empty list rejects all users.</p>}
 					<AccessControl
 						personalOnly={state.personalOnly}
 						onPersonalOnlyChange={(v) => onStateChange({ personalOnly: v })}
@@ -382,6 +389,7 @@ export function ChannelsSettings({ settings }: { settings: InnoSettings }) {
 		appId: settings.feishu?.appId ?? "",
 		appSecret: "",
 		personalOnly: settings.channels?.feishu?.personalOnly ?? true,
+		domain: settings.channels?.feishu?.domain ?? "https://open.feishu.cn",
 		allowedUsers: (settings.channels?.feishu?.allowedUserIds ?? []).join("\n"),
 	});
 	const patchFeishu = useCallback((patch: Partial<typeof feishu>) => setFeishu((s) => ({ ...s, ...patch })), []);
@@ -422,6 +430,7 @@ export function ChannelsSettings({ settings }: { settings: InnoSettings }) {
 					feishu: {
 						enabled: feishu.enabled,
 						personalOnly: feishu.personalOnly,
+						domain: feishu.domain,
 						allowedUserIds: parseUserIds(feishu.allowedUsers),
 					},
 					qq: {

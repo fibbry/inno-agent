@@ -25,6 +25,7 @@
 	},
 	"channels": {
 		"feishu": {
+            "domain": "https://open.feishu.cn",
 			"enabled": false,
 			"personalOnly": true,
 			"allowedUserIds": []

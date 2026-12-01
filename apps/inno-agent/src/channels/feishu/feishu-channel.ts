@@ -1,3 +1,4 @@
+import { resolveFeishuDomain } from "./domain.js";
 import * as Lark from "@larksuiteoapi/node-sdk";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -19,18 +20,22 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 	private processedMessages = new Set<string>();
 	private downloadDir: string;
 	private personalOnly: boolean;
+	private isLark: boolean;
 	private allowedUserIds: Set<string> | null;
 	private cleanupTimer: ReturnType<typeof setInterval> | null = null;
 
 	constructor(
 		feishuConfig: FeishuConfig,
 		dataDir?: string,
-		channelConfig?: PersonalChannelConfig,
+		channelConfig?: PersonalChannelConfig & { domain?: "https://open.feishu.cn" | "https://open.larksuite.com" },
 	) {
-		this.api = new FeishuAPI(feishuConfig);
+		const domain = resolveFeishuDomain(channelConfig?.domain);
+		this.isLark = domain === "https://open.larksuite.com";
+		this.api = new FeishuAPI({ ...feishuConfig, domain });
 		this.wsClient = new Lark.WSClient({
 			appId: feishuConfig.appId,
 			appSecret: feishuConfig.appSecret,
+			domain,
 			loggerLevel: Lark.LoggerLevel.info,
 		});
 		this.downloadDir = join(dataDir ?? "data", "downloads");
@@ -39,7 +44,7 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 		this.personalOnly = channelConfig?.personalOnly ?? true;
 		this.allowedUserIds = channelConfig?.allowedUserIds?.length
 			? new Set(channelConfig.allowedUserIds)
-			: null;
+			: domain === "https://open.larksuite.com" ? new Set<string>() : null;
 
 		this.cleanupTimer = setInterval(() => {
 			if (this.processedMessages.size > 1000) {
@@ -86,6 +91,8 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 	 * message FROM Feishu before the agent can send TO Feishu.
 	 */
 	async discoverDefaultTarget(): Promise<PushTarget | null> {
+		// Lark learns a target only from an allowed inbound direct message.
+		if (this.isLark) return null;
 		try {
 			const resp = await this.api.client.im.v1.chat.list({
 				params: { page_size: 20 },
@@ -138,7 +145,7 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 			const senderId = ((sender as Record<string, unknown>)?.sender_id as Record<string, unknown>)
 				?.open_id as string | undefined;
 
-			if (this.allowedUserIds && senderId && !this.allowedUserIds.has(senderId)) {
+			if (this.allowedUserIds && (!senderId || !this.allowedUserIds.has(senderId))) {
 				console.debug(`[feishu] ignoring message from non-allowed user: ${senderId}`);
 				return null;
 			}

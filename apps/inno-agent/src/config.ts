@@ -232,7 +232,7 @@ export interface InnoConfig {
 		appSecret: string;
 	};
 	channels?: {
-		feishu?: PersonalChannelConfig;
+		feishu?: PersonalChannelConfig & { domain?: "https://open.feishu.cn" | "https://open.larksuite.com" };
 		qq?: PersonalBridgeChannelConfig;
 		wechat?: PersonalBridgeChannelConfig | PersonalILinkChannelConfig;
 		wecom?: { enabled: boolean };

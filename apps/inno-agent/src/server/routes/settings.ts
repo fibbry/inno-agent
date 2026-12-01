@@ -1,3 +1,4 @@
+import { resolveFeishuDomain } from "../../channels/feishu/domain.js";
 import type { IncomingMessage as HttpReq, ServerResponse } from "node:http";
 import { probeProviderModels } from "../../agent/model-probe.js";
 import {
@@ -346,7 +347,10 @@ export async function handleSettingsRoutes(
 	if (method === "PUT" && url === "/api/settings/channels") {
 		const body = (await readBody(req)) as Record<string, unknown>;
 		try {
-			// Update feishu config
+			// Validate before mutating settings.
+            const incomingDomain = (body.channels as any)?.feishu?.domain;
+            if (incomingDomain !== undefined) resolveFeishuDomain(incomingDomain);
+            // Update feishu config
 			if (body.feishu && typeof body.feishu === "object") {
 				const feishuBody = body.feishu as Record<string, unknown>;
 				const appId = typeof feishuBody.appId === "string" ? feishuBody.appId.trim() : "";
@@ -371,7 +375,8 @@ export async function handleSettingsRoutes(
 							enabled: typeof chObj.enabled === "boolean" ? chObj.enabled : false,
 							...(typeof chObj.personalOnly === "boolean" ? { personalOnly: chObj.personalOnly } : {}),
 							...(Array.isArray(chObj.allowedUserIds) ? { allowedUserIds: chObj.allowedUserIds.filter((v: unknown) => typeof v === "string") } : {}),
-							...(typeof chObj.mode === "string" ? { mode: chObj.mode } : {}),
+							...(name === "feishu" && chObj.domain !== undefined ? { domain: resolveFeishuDomain(chObj.domain as string) } : {}),
+                            ...(typeof chObj.mode === "string" ? { mode: chObj.mode } : {}),
 							...(typeof chObj.sidecarBaseUrl === "string" ? { sidecarBaseUrl: chObj.sidecarBaseUrl.trim() } : {}),
 						};
 					}

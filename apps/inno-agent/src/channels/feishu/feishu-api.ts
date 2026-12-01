@@ -1,3 +1,4 @@
+import { resolveFeishuDomain } from "./domain.js";
 import * as Lark from "@larksuiteoapi/node-sdk";
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -6,6 +7,7 @@ import { logger } from "../../logger.js";
 export interface FeishuConfig {
 	appId: string;
 	appSecret: string;
+	domain?: "https://open.feishu.cn" | "https://open.larksuite.com";
 }
 
 // ─── Streaming Card Types ────────────────────────────────────────────────────
@@ -70,7 +72,7 @@ export class FeishuAPI {
 			appId: config.appId,
 			appSecret: config.appSecret,
 			appType: Lark.AppType.SelfBuild,
-			domain: Lark.Domain.Feishu,
+			domain: resolveFeishuDomain(config.domain),
 		});
 	}
 
