@@ -29,6 +29,7 @@
 		"cron-parser": "^5.5.0",
 		"graphology": "^0.26.0",
 		"graphology-communities-louvain": "^2.0.2",
+		"https-proxy-agent": "^7.0.6",
 		"jiti": "^2.7.0",
 		"node-pty": "^1.0.0",
 		"pi-mcp-adapter": "^5.1.0",

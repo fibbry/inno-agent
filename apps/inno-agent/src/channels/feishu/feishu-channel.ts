@@ -1,13 +1,32 @@
 import { resolveFeishuDomain } from "./domain.js";
 import * as Lark from "@larksuiteoapi/node-sdk";
-import { join } from "node:path";
-import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { mkdirSync, appendFileSync } from "node:fs";
+import { HttpsProxyAgent } from "https-proxy-agent";
 import type { RealtimeChatChannel, MessageHandler, StreamingReplyChannel, StreamingReplyHandle, ChannelStreamEvent } from "../channel.js";
 import type { IncomingMessage, PushTarget, MessageAttachment } from "../types.js";
 import type { PersonalChannelConfig } from "../../config.js";
 import { FeishuAPI, type FeishuConfig } from "./feishu-api.js";
 import { createStreamingCardSession } from "./streaming-card.js";
 import { logger } from "../../logger.js";
+
+// Opt-in diagnostics contain fixed states/codes, never SDK payloads or URLs.
+function wsDiagnostic(state: string, code?: string): void {
+	const path = process.env.INNO_FEISHU_WS_DIAGNOSTIC_PATH?.trim();
+	if (!path) return;
+	try {
+		mkdirSync(dirname(path), { recursive: true });
+		appendFileSync(path, JSON.stringify({
+			time: new Date().toISOString(), state,
+			...(code ? { code } : {}),
+			...(state === "event_received" ? { eventType: "im.message.receive_v1" } : {}),
+		}) + "\n");
+	} catch { /* Diagnostics must not interrupt channel delivery. */ }
+}
+const wsLogger = {
+	trace: (..._args: unknown[]) => {}, debug: (..._args: unknown[]) => {}, info: (..._args: unknown[]) => {},
+	warn: (..._args: unknown[]) => {}, error: (..._args: unknown[]) => wsDiagnostic("ws_error", "SDK_ERROR"),
+};
 
 const SUPPORTED_TYPES = new Set(["text", "image", "file", "post"]);
 
@@ -16,6 +35,7 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 	readonly supportsStreamingReply = true;
 	private api: FeishuAPI;
 	private wsClient: Lark.WSClient;
+	private started = false;
 	private messageHandler: MessageHandler | null = null;
 	private processedMessages = new Set<string>();
 	private downloadDir: string;
@@ -32,11 +52,21 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 		const domain = resolveFeishuDomain(channelConfig?.domain);
 		this.isLark = domain === "https://open.larksuite.com";
 		this.api = new FeishuAPI({ ...feishuConfig, domain });
+		const proxyUrl = process.env.INNO_FEISHU_WS_PROXY?.trim();
 		this.wsClient = new Lark.WSClient({
 			appId: feishuConfig.appId,
 			appSecret: feishuConfig.appSecret,
 			domain,
 			loggerLevel: Lark.LoggerLevel.info,
+			logger: wsLogger,
+			...(proxyUrl ? { agent: new HttpsProxyAgent(proxyUrl) } : {}),
+			autoReconnect: true,
+			handshakeTimeoutMs: 20000,
+			wsConfig: { pingTimeout: 30 },
+			onReady: () => wsDiagnostic("ws_open"),
+			onError: () => wsDiagnostic("ws_error", "SDK_CONNECTION_ERROR"),
+			onReconnecting: () => { wsDiagnostic("ws_close"); wsDiagnostic("ws_reconnecting"); },
+			onReconnected: () => wsDiagnostic("ws_reconnected"),
 		});
 		this.downloadDir = join(dataDir ?? "data", "downloads");
 		mkdirSync(this.downloadDir, { recursive: true });
@@ -58,10 +88,15 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 	}
 
 	start(): void {
+		if (this.started) return;
+		this.started = true;
+		wsDiagnostic("ws_start");
 		const eventDispatcher = new Lark.EventDispatcher({}).register({
 			"im.message.receive_v1": async (data) => {
+				wsDiagnostic("event_received");
 				const msg = await this.parseEvent(data);
 				if (msg && this.messageHandler) {
+					wsDiagnostic("message_dispatched");
 					this.messageHandler(msg);
 				}
 			},
@@ -73,7 +108,9 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 
 	async stop(): Promise<void> {
 		try {
+			this.started = false;
 			this.wsClient.close();
+			wsDiagnostic("ws_close");
 		} catch (err) {
 			logger.warn({ err }, "[feishu] error closing WebSocket client");
 		}
@@ -91,7 +128,7 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 	 * message FROM Feishu before the agent can send TO Feishu.
 	 */
 	async discoverDefaultTarget(): Promise<PushTarget | null> {
-		// Lark learns a target only from an allowed inbound direct message.
+		// Lark must learn a target from an allowed inbound DM; chat.list alone cannot prove user authorization.
 		if (this.isLark) return null;
 		try {
 			const resp = await this.api.client.im.v1.chat.list({
@@ -282,6 +319,7 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 
 	async reply(message: IncomingMessage, text: string): Promise<void> {
 		await this.api.replyMessage(message.messageId, text);
+		wsDiagnostic("reply_sent");
 	}
 
 	async push(target: PushTarget, text: string): Promise<void> {
@@ -333,6 +371,7 @@ export class FeishuChannel implements RealtimeChatChannel, StreamingReplyChannel
 			},
 			async finalize(): Promise<void> {
 				await session.finalize();
+				wsDiagnostic("reply_sent");
 			},
 		};
 	}
