@@ -105,3 +105,42 @@ The only remote is read-only-intended `upstream`; its local push URL is disabled
 This local safeguard is not an access-control boundary. No remote Fork, push,
 tag publication, Release or PR was created. The inherited release workflows can
 publish on version tags and must be reviewed before any future remote tag push.
+
+## First public-source review (2026-12-01)
+
+The intended public destination is `fibbry/inno-agent`, a new public fork of
+`hhyqhh/inno-agent`. The existing `fibbry/inno-agent-lark` is private and is not
+the destination. Publish only the named `develop/local-improvements` and
+`fix/chat-resize-anchor` branch refs after approval; do not push tags or all refs.
+No public fork, push, release or PR has been created by this preparation.
+
+The separate resize branch targets upstream `main` at
+`90de979997acf8f408707a5df3736760bfce649f`. Source inspection still finds the
+width-independent height watermark and content-only layout observer. An isolated
+regression using the actual upstream and patched LiveTraceBody functions with
+mocked React/geometry leaves 1400px versus 400px after widening (expected 400px).
+This is evidence for the height-cache defect, not a fresh desktop acceptance
+or proof that all resize symptoms have the same cause. The earlier 60 tests
+were not repeated and do not establish full compatibility with latest upstream.
+
+All three inherited release workflows trigger on version tags or explicit manual
+dispatch, have contents:write, upload build artifacts, and publish non-draft
+releases for tags. Named development-branch pushes alone do not match their
+triggers. Keep Actions disabled on the new fork for the initial source publication.
+Before enabling releases, review manual version interpolation, action pinning,
+signing/third-party notices and release permissions. No workflow was executed.
+The workflows are unchanged from the audited v0.7.0 baseline.
+
+### Excluded model extension: observable difference
+
+The omitted user extension only matches provider `openai`, model
+`gpt-5.4-mini`, API `openai-completions` (/v1/chat/completions), and a payload
+containing at least one function tool. It shallow-copies that payload and forces
+`reasoning_effort="none"`; tools and other fields stay unchanged. This branch
+therefore uses the SDK/provider default for that request instead of forcing none.
+If the endpoint requires this combination, tool calls can retain the original
+parameter incompatibility or rejection. It does not disable function tools for
+all models, and no live request outcome is claimed. Other providers/models, the
+Responses API and requests without function tools never matched this extension.
+Existing installations retaining their user extension are unaffected by publishing
+this source. The extension is not silently bundled or automatically installed.

@@ -1,5 +1,8 @@
 # Inno Agent
 
+> 本分支是基于上游 v0.7.0 的开发源码，并非稳定发行版；没有发布本分支安装包。
+> 已迁移功能及验证限制见[英文维护说明](docs/local-development.md)和[CHANGELOG](CHANGELOG.md)。下方发行徽章及安装包链接属于上游。
+
 > 开源的**个人学习智能体**——分层记忆、主动调度、多渠道消息、工作区级练习实验室,基于 [Pi coding-agent SDK](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) 构建,**不修改其内核**。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)

@@ -1,5 +1,11 @@
 # Inno Agent
 
+> **Development source branch based on upstream v0.7.0 — not a stable release.**
+> Includes selected Lark/WebSocket, math, session-navigation and window-resize changes.
+> See [maintenance and verification limits](docs/local-development.md) and
+> [CHANGELOG](CHANGELOG.md). Release badges, installers and the general deployment
+> instructions below describe upstream; no installer for this branch is published.
+
 > An open-source **personal learning agent** with layered memory, a proactive scheduler, multi-channel messaging, and a workspace-scoped Practice Lab — built on the [Pi coding-agent SDK](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) **without modifying its kernel**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
