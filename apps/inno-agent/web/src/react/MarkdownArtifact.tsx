@@ -6,8 +6,6 @@ import {
 	hasMermaidFence,
 	preloadMermaidMarkdownRuntime,
 } from "../utils/mermaid-runtime.js";
-import { settingsStore } from "../stores/settings-store.js";
-import { useStoreSnapshot } from "./hooks.js";
 import { MarkdownRuntime, type MarkdownRuntimeProps } from "./MarkdownRuntime.js";
 import { recoverFromDynamicImportError } from "../utils/dynamic-import-recovery.js";
 import { useTranslation } from "react-i18next";
@@ -184,7 +182,7 @@ class MarkdownErrorBoundary extends Component<MarkdownErrorBoundaryProps, Markdo
 }
 
 export function MarkdownArtifact({ content, streaming = false, animate, compact = false, className }: MarkdownArtifactProps) {
-	const mathSingleDollar = useStoreSnapshot(settingsStore, () => settingsStore.settings?.ui?.mathSingleDollar === true);
+	const mathSingleDollar = true;
 	const unwrappedContent = useMemo(() => unwrapRedundantEChartsFence(wrapRawSvgBlocks(content)), [content]);
 	// Match Cherry Studio's long-stream guard: once a live answer is very large,
 	// skip whole-document transforms and leave incremental parsing to Streamdown.

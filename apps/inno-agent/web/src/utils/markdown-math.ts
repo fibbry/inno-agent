@@ -80,6 +80,17 @@ function normalizeDelimitedMath(source: string, options: DelimitedMathOptions): 
 			}
 		}
 
+        // Unambiguous TeX remains readable even with the currency-safe toggle off.
+        // Only closed spans containing an explicit TeX command qualify.
+        if (!options.singleDollar && source[index] === "$" && !source.startsWith("$$", index) && !isEscaped(source, index)) {
+            const end = findClosingDollar(source, index + 1);
+            const body = end < 0 ? "" : source.slice(index + 1, end);
+            if (/\\[a-zA-Z]+/.test(body)) {
+                output += `$$${normalizeMathExpression(body)}$$`;
+                index = end + 1;
+                continue;
+            }
+        }
 		if (options.singleDollar && source[index] === "$" && !source.startsWith("$$", index) && !isEscaped(source, index)) {
 			const end = findClosingDollar(source, index + 1);
 			if (end !== -1) {

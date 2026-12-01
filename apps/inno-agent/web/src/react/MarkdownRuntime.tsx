@@ -15,8 +15,6 @@ import { ResilientCodeRenderer, SPECIAL_CODE_RENDERERS } from "./markdown/specia
 import { EnhancedTable } from "./markdown/EnhancedTable.js";
 import { EnhancedLink } from "./markdown/EnhancedLink.js";
 import { STREAMDOWN_ICON_OVERRIDES } from "./markdown/shared.js";
-import { settingsStore } from "../stores/settings-store.js";
-import { useStoreSnapshot } from "./hooks.js";
 
 export interface MarkdownRuntimeProps {
 	content: string;
@@ -163,7 +161,7 @@ const MAX_ANIMATED_CONTENT_LENGTH = 64 * 1024;
 export function MarkdownRuntime({ content, streaming = false, animate, compact = false, className, mermaidPlugin }: MarkdownRuntimeProps) {
 	const { t } = useTranslation();
 	const renderId = useId().replace(/[^a-zA-Z0-9_-]/g, "") || "md";
-	const mathSingleDollar = useStoreSnapshot(settingsStore, () => settingsStore.settings?.ui?.mathSingleDollar === true);
+	const mathSingleDollar = true;
 	const math = useMemo(() => createMathPlugin({
 		singleDollarTextMath: mathSingleDollar,
 		errorColor: "var(--inno-danger)",

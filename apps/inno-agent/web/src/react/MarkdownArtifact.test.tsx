@@ -368,8 +368,8 @@ describe("MarkdownArtifact", () => {
 		expect(frame.style.transform).toBe("");
 	});
 
-	it("keeps prices as text by default and assigns collision-safe heading ids", () => {
-		const { container } = render(<MarkdownArtifact content={["## 价格", "", "套餐是 $20，折扣后 $15。", "", "## 价格"].join("\n")} />);
+	it("preserves escaped prices and assigns collision-safe heading ids", () => {
+		const { container } = render(<MarkdownArtifact content={["## 价格", "", String.raw`套餐是 \$20，折扣后 \$15。`, "", "## 价格"].join("\n")} />);
 		const headings = Array.from(container.querySelectorAll("h2"));
 		expect(container.querySelector(".katex")).toBeNull();
 		expect(container.textContent).toContain("$20");
@@ -446,3 +446,42 @@ describe("MarkdownArtifact", () => {
 		expect(citation.className).toContain("rounded-full");
 	});
 });
+
+it("renders cutoff math through streaming closure and history remount", async () => {
+ const source = String.raw`中文公式 $|H(j\omega)|=\dfrac{1}{\sqrt{1+(\omega RC)^2}}$。
+\(\omega_c=\frac{1}{RC}\)
+
+$$f_c=\frac{1}{2\pi RC}$$
+
+$$
+\begin{aligned}a&=\sqrt{x}\\b&=\int_0^1 x^2\,dx\end{aligned}
+$$
+
+金额 \$20，代码 ` + '`$x$`';
+ const view = render(<MarkdownArtifact content={String.raw`中文 $\frac{1}{`} streaming />);
+ expect(view.container.textContent).toContain("中文");
+ view.rerender(<MarkdownArtifact content={source} streaming />);
+ await waitFor(() => expect(view.container.querySelector(".katex")).not.toBeNull());
+ expect(view.container.textContent).toContain("金额 $20");
+ expect(view.container.querySelector("code")?.textContent).toBe("$x$");
+ view.unmount();
+ const reopened = render(<MarkdownArtifact content={source} />);
+ await waitFor(() => expect(reopened.container.querySelectorAll(".katex").length).toBeGreaterThanOrEqual(4));
+});
+
+ it("renders simple dollar formulas with escaped currency through streaming and history", async () => {
+ const source = String.raw`中文 $x=0$ $1/RC$ $H$ $|H|^2$ $\frac{1}{RC}$
+
+$$f_c=\frac{1}{2\pi RC}$$
+
+金额 \$5、\$10，代码 ` + '`$H$`';
+ const v=render(<MarkdownArtifact content="中文 $x=" streaming />);
+ expect(v.container.textContent).toContain("中文");
+ v.rerender(<MarkdownArtifact content={source} streaming />);
+ await waitFor(()=>expect(v.container.querySelectorAll(".katex").length).toBe(6));
+ expect(v.container.textContent).toContain("$5、$10");
+ expect(v.container.querySelector("code")?.textContent).toBe("$H$");
+ v.unmount();
+ const h=render(<MarkdownArtifact content={source}/>);
+ await waitFor(()=>expect(h.container.querySelectorAll(".katex").length).toBe(6));
+ });
