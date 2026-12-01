@@ -39,6 +39,7 @@ import { useStoreSnapshot } from "./hooks.js";
 import { ChatComposer } from "./chat/ChatComposer.js";
 import { ContextUsage } from "./chat/ContextUsage.js";
 import { ChatConversation } from "./chat/ChatConversation.js";
+import { observeConversationLayout } from "./chat/conversation-layout.js";
 import { ScheduledRunBanner } from "./chat/ScheduledRunBanner.js";
 import { BusyBlocker, QuestionHint } from "./chat/ChatStatusBanners.js";
 import { ChatUploadChips } from "./chat/ChatUploadChips.js";
@@ -510,9 +511,7 @@ export function ChatCenter({ onOpenPresetPanels, onPreviewFile }: ChatCenterProp
 		const el = scrollRef.current;
 		const content = el?.querySelector<HTMLElement>("[data-conversation-content]");
 		if (!el || !content) return;
-		const observer = new ResizeObserver(stickToBottomNow);
-		observer.observe(content);
-		return () => observer.disconnect();
+		return observeConversationLayout(el, content, () => shouldStickToBottomRef.current, stickToBottomNow);
 	}, [stickToBottomNow, sessions.currentSessionId]);
 
 	useLayoutEffect(() => {
