@@ -1,6 +1,5 @@
 import { EventEmitter } from "./event-emitter.js";
 import {
-	activateSession,
 	archiveSession as apiArchiveSession,
 	createSession,
 	deleteSession,
@@ -245,7 +244,7 @@ export class SessionsStoreImpl extends EventEmitter<SessionsStoreEvents> {
 			// Otherwise the trace rows render first and the markdown body appears
 			// on a later frame when the lazy chunk finishes loading.
 			const mermaidRuntimeReady = waitForMermaidRuntime(session.messages);
-			const chatStatus = await getChatStatus(id).catch((error) => {
+			const chatStatus = await withTimeout(getChatStatus(id), 8_000, "会话状态读取超时").catch((error) => {
 				console.warn(`[sessions] failed to load chat status for ${id}:`, error instanceof Error ? error.message : error);
 				return { found: false } as Awaited<ReturnType<typeof getChatStatus>>;
 			});
@@ -256,19 +255,10 @@ export class SessionsStoreImpl extends EventEmitter<SessionsStoreEvents> {
 			this._messageCache.set(id, session.messages);
 			chatStore.loadHistory(session.messages, id);
 
-			// The context-usage endpoint reads the active runtime, so let the
-			// activation finish before publishing the completed session view. This
-			// prevents the first usage request after a switch from being mistaken
-			// for a session with no usage.
-			try {
-				await withTimeout(activateSession(id), 15_000, "激活会话超时");
-				if (requestId === this._openRequestId && this.currentSessionId === id) {
-					this.contextUsageRevision += 1;
-					this.emit("change", undefined);
-				}
-			} catch (err) {
-				console.warn(`[sessions] failed to activate ${id}: ${err instanceof Error ? err.message : String(err)}`);
-			}
+            // Browsing history must never acquire the Agent execution queue or
+            // cancel an unanswered question/permission in another session.
+            // Generation already selects its bound session through the chat API.
+            if (requestId !== this._openRequestId) return;
 
 			this._backgroundRunningSessions.delete(id);
 			if (chatStatus.stream && ["queued", "running"].includes(chatStatus.stream.status)) {

@@ -95,11 +95,12 @@ describe("SessionsStore navigation", () => {
 		expect(window.history.replaceState).toHaveBeenCalled();
 	});
 
-	it("signals context usage after the session runtime is activated", async () => {
+	it("loads history without acquiring the runtime activation queue", async () => {
 		mocks.getSession.mockResolvedValue(session("active.jsonl"));
 		const store = new SessionsStoreImpl();
 		await store.openSession("active.jsonl", { historyMode: "none" });
-		expect(store.contextUsageRevision).toBe(1);
+		expect(store.contextUsageRevision).toBe(0);
+        expect(mocks.activateSession).not.toHaveBeenCalled();
 	});
 
 	it("keeps refreshing while a preview topic waits for its upgrade", async () => {
